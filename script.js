@@ -228,8 +228,9 @@ window.mobileTables = ((options) => {
         let mutation = false;
 
         for (let table of tables) {
+            // Skip tables that are already transformed, but keep going with the rest.
             if (tableMap.has(table) || table.classList.contains("mobiletable-transformed")) {
-                return;
+                continue;
             }
 
             const columnIndex = parseColumnIndex(table);
