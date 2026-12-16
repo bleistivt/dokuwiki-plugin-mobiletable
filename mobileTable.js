@@ -1,4 +1,5 @@
-// Uncompressed script. DokuWikis JS compressor does not support ASI. To be compressed with https://closure-compiler.appspot.com/ (SIMPLE)
+// Uncompressed script. DokuWikis JS compressor does not support ASI. Compress to script.js with:
+// npx google-closure-compiler --compilation_level SIMPLE --language_out ECMASCRIPT5 --rewrite_polyfills=false --js mobileTable.js --js_output_file script.js
 
 window.mobileTables = ((options) => {
 
@@ -74,8 +75,12 @@ window.mobileTables = ((options) => {
         return true
     }
 
-    const addRow = tbody => {
+    const addRow = (tbody, isFirst) => {
         const tr = document.createElement("tr")
+        // Mark the first row created from each row of the original table, so they can be told apart with CSS.
+        if (isFirst) {
+            tr.className = "mobiletable-newrow"
+        }
         tbody.appendChild(tr)
         return tr
     }
@@ -147,14 +152,17 @@ window.mobileTables = ((options) => {
 
             // A random header row appeared!
             if (row.children.length === 1) {
-                addCell(addRow(tbody), row.firstElementChild, true)
+                addCell(addRow(tbody, true), row.firstElementChild, true)
                 // This resets row spans.
                 rowSpans.fill(0)
                 continue
             }
 
             // If there is an index column, create a header row.
-            const header = (columnIndex !== -1) ? addRow(tbody) : null
+            const header = (columnIndex !== -1) ? addRow(tbody, true) : null
+
+            // Without an index column, the first row created below gets the mark instead.
+            let isFirst = header === null
 
             // Check for colspans that need to be converted to rowspans.
             let i = 0
@@ -180,7 +188,8 @@ window.mobileTables = ((options) => {
                     // The index column has already been created above, add the content.
                     addHeaderCell(header, row.children[i - colOffset])
                 } else {
-                    const tr = addRow(tbody)
+                    const tr = addRow(tbody, isFirst)
+                    isFirst = false
                     if (name !== hiddenHeading) {
                         addNameCell(tr, name)
                     }

@@ -143,3 +143,16 @@ Note that the previous example could also be expressed using the ''!''-syntax fo
 ```
 
 However, this syntax is not recommended anymore as it breaks section editing.
+
+## Styling
+
+The mobile table gets the class `mobiletable-transformed`.
+Within it, the first row created from each row of the original table gets the class `mobiletable-newrow`
+(the index row if there is one, otherwise the first heading/value row).
+This lets you tell the original rows apart, for example by adding a separator between them in your `conf/userstyle.css`:
+
+```css
+table.mobiletable-transformed tr.mobiletable-newrow:not(:first-child) > * {
+    border-top: 3px solid #999;
+}
+```
