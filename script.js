@@ -1,10 +1,328 @@
-var $jscomp=$jscomp||{};$jscomp.scope={};$jscomp.arrayIteratorImpl=function(a){var h=0;return function(){return h<a.length?{done:!1,value:a[h++]}:{done:!0}}};$jscomp.arrayIterator=function(a){return{next:$jscomp.arrayIteratorImpl(a)}};$jscomp.makeIterator=function(a){var h=typeof Symbol!="undefined"&&Symbol.iterator&&a[Symbol.iterator];if(h)return h.call(a);if(typeof a.length=="number")return $jscomp.arrayIterator(a);throw Error(String(a)+" is not an iterable or ArrayLike");};
-$jscomp.iteratorClose=function(a,h){var v;h&&!h.done&&(v=a["return"])&&v.call(a)};
-window.mobileTables=function(a){a=a||{};var h=a.selector||"table",v=a.parseColumnIndex||function(b){return-1},V=a.hideHeadings||[],C=new WeakMap,D=new WeakMap,M=Symbol("index"),E=Symbol("hidden"),F=function(b,d){if(b.childNodes.length===1&&b.lastChild.nodeName==="#text")return d.innerText=b.innerText,!1;for(;b.firstChild;)d.appendChild(b.firstChild);return!0},G=function(b,d){var e=document.createElement("tr");d&&(e.className="mobiletable-newrow");b.appendChild(e);return e},N=function(b,d,e){var k=
-d.cloneNode(!1);e&&(k.colSpan=2);F(d,k)&&D.set(d,k);b.appendChild(k);return k},O=function(b){var d=document.createElement("div");b.replaceWith(d);return d};return function(b,d){if(b)a:{var e=d||document.querySelectorAll(h);var k=!1;e=(0,$jscomp.makeIterator)(e);var n=e.next();try{for(;!n.done;n=e.next()){var f=n.value;if(C.has(f)||f.classList.contains("mobiletable-transformed")){var w=void 0;break a}var p=v(f),W=O(f),m=f,c=void 0,l=[],X=f.querySelector("tr"),g=0,H=(0,$jscomp.makeIterator)(X.children),
-x=H.next();try{for(;!x.done;x=H.next()){c=x.value;var Y=c.colSpan;for(b=0;b<Y;){if(g===p)l.push(M);else if(V.includes(c.innerText.trim()))l.push(E);else{var P=document.createElement("td");P.innerHTML=c.innerHTML;l.push(P)}g+=1;b+=1}}}finally{$jscomp.iteratorClose(H,x)}c=void 0;g=m;var Q=l.indexOf(M),R=g.cloneNode(!1),y=g.querySelector("tbody").cloneNode(!1);R.appendChild(y);var t=Array(l.length).fill(0);m=!0;var I=(0,$jscomp.makeIterator)(g.querySelectorAll("tr")),z=I.next();try{for(;!z.done;z=I.next())if(c=
-z.value,m)m=!1;else if(c.children.length===1)N(G(y,!0),c.firstElementChild,!0),t.fill(0);else{var S=Q!==-1?G(y,!0):null;g=S===null;b=0;d=1;var q=0,J=(0,$jscomp.makeIterator)(l),A=J.next();try{for(;!A.done;A=J.next()){var K=A.value;if(t[b]>0)--t[b],q+=1;else{if(c.children[b-q]===void 0){console.log("mobileTables: Unsupported table layout:");console.log(c);break}if(b===Q){var r=S,L=c.children[b-q],u=document.createElement("th");u.colSpan=2;u.className=L.className;F(L,u)&&D.set(L,u);r.appendChild(u)}else{var T=
-G(y,g);g=!1;if(K!==E){r=void 0;var Z=T,B=K;B.childNodes.length===1&&B.lastChild.nodeName==="#text"?(r=document.createElement("td"),r.innerText=B.innerText):r=B.cloneNode(!0);Z.appendChild(r)}var U=c.children[b-q].colSpan;t[b]=c.children[b-q].rowSpan-1;d===1&&(N(T,c.children[b-q],K===E).rowSpan=U);d=d===1?U:d-1;if(d>1)continue}}b+=1}}finally{$jscomp.iteratorClose(J,A)}}}finally{$jscomp.iteratorClose(I,z)}c=R;C.set(c,f);W.replaceWith(c);c.classList.add("mobiletable-transformed");k=!0}}finally{$jscomp.iteratorClose(e,
-n)}w=k}else{f=d||document.querySelectorAll(h);w=!1;f=(0,$jscomp.makeIterator)(f);p=f.next();try{for(;!p.done;p=f.next())if(k=p.value,e=C.get(k),e!==void 0){n=O(k);c=(0,$jscomp.makeIterator)(e.querySelectorAll("td, th"));l=c.next();try{for(;!l.done;l=c.next())m=l.value,g=D.get(m),g!==void 0&&F(g,m)}finally{$jscomp.iteratorClose(c,l)}n.replaceWith(e);w=!0}}finally{$jscomp.iteratorClose(f,p)}}return w}}({selector:"div.page div.mobiletable table",parseColumnIndex:function(a){a=parseInt(a.parentElement.parentElement.getAttribute("data-column"),
-10);return isNaN(a)||a<0?-1:a},hideHeadings:window.JSINFO.plugin_mobiletable_hideHeadings||[]});window.checkMobileTables=function(){var a=document.querySelector("div.mobiletable");a&&(a=window.getComputedStyle(a,":before").getPropertyValue("content").replace(/"|'/g,""),window.mobileTables(a==="mobile")&&window.location.hash&&(window.location.hash=window.location.hash))};
-(function(a){return["complete","interactive"].includes(document.readyState)?setTimeout(a,0):document.addEventListener("DOMContentLoaded",a)})(function(){var a;window.addEventListener("resize",function(){a&&clearTimeout(a);a=setTimeout(window.checkMobileTables,200)});window.checkMobileTables()});
+// DokuWiki's JS compressor does not support automatic semicolon insertion (ASI):
+// every statement must end with a semicolon, or the compressed script breaks.
+
+window.mobileTables = ((options) => {
+
+    options = options || {};
+
+    // A CSS query selector to find all tables to be transformed.
+    const selector = options.selector || "table";
+
+    // A callback to determine the index column of a table.
+    const parseColumnIndex = options.parseColumnIndex || (node => -1);
+
+    // Special schema values that are not repeated on the mobile table. Instead a cell with colspan = 2 is created.
+    const hideHeadings = options.hideHeadings || [];
+
+    // Holds references to the original <table> elements to undo the transformation.
+    const tableMap = new WeakMap();
+
+    // Holds references to the transformed <th> and <td> elements to undo the transformation.
+    const cellMap = new WeakMap();
+
+    // Indicates that a cell should be treated as part of the index column.
+    const indexColumn = Symbol("index");
+
+    // Indicates that the cell heading should not be shown. The resulting cell will span both columns.
+    const hiddenHeading = Symbol("hidden");
+
+    // Creates an array of header cells that can be cloned for each "row" of the mobile version of the table.
+    const extractSchema = (table, columnIndex) => {
+        const schema = [];
+
+        // Get the schema from the first row.
+        const row = table.querySelector("tr");
+        let i = 0;
+
+        for (let cell of row.children) {
+            const colSpan = cell.colSpan;
+            let indexSpan = 0;
+
+            // Add a cell one or more times to the schema (adjusting for colspan).
+            while (indexSpan < colSpan) {
+                if (i === columnIndex) {
+                    schema.push(indexColumn);
+                } else if (hideHeadings.includes(cell.innerText.trim())) {
+                    schema.push(hiddenHeading);
+                } else {
+                    let td = document.createElement("td");
+                    td.innerHTML = cell.innerHTML;
+                    schema.push(td);
+                }
+
+                i = i + 1;
+                indexSpan = indexSpan + 1;
+            }
+        }
+
+        return schema;
+    };
+
+    const isTextCell = cell => cell.childNodes.length === 1 && cell.lastChild.nodeName === "#text";
+
+    // Move cell contents instead of cloning to keep attached event handlers (footnotes etc.).
+    const moveContent = (oldCell, newCell) => {
+        // Text nodes can just be copied.
+        if (isTextCell(oldCell)) {
+            newCell.innerText = oldCell.innerText;
+            return false;
+        }
+
+        //newCell.append(...oldCell.childNodes)
+        while (oldCell.firstChild) {
+            newCell.appendChild(oldCell.firstChild);
+        }
+        return true;
+    };
+
+    const addRow = (tbody, isFirst) => {
+        const tr = document.createElement("tr");
+        // Mark the first row created from each row of the original table, so they can be told apart with CSS.
+        if (isFirst) {
+            tr.className = "mobiletable-newrow";
+        }
+        tbody.appendChild(tr);
+        return tr;
+    };
+
+    // Adds a cell containing content moved from the original table.
+    const addCell = (tr, cell, colSpan) => {
+        const newCell = cell.cloneNode(false);
+        if (colSpan) {
+            newCell.colSpan = 2;
+        }
+
+        if (moveContent(cell, newCell)) {
+            cellMap.set(cell, newCell);
+        }
+        tr.appendChild(newCell);
+
+        return newCell;
+    };
+
+    const addHeaderCell = (tr, cell) => {
+        const newCell = document.createElement("th");
+        newCell.colSpan = 2;
+        // Copy the CSS class for alignement etc.
+        newCell.className = cell.className;
+
+        if (moveContent(cell, newCell)) {
+            cellMap.set(cell, newCell);
+        }
+        tr.appendChild(newCell);
+
+        //return newCell
+    };
+
+    const addNameCell = (tr, name) => {
+        let cell;
+
+        if (isTextCell(name)) {
+            cell = document.createElement("td");
+            cell.innerText = name.innerText;
+        } else {
+            cell = name.cloneNode(true);
+        }
+
+        tr.appendChild(cell);
+
+        //return cell
+    };
+
+    const buildTable = (table, schema) => {
+        const columnIndex = schema.indexOf(indexColumn);
+
+        // Create shallow copies of the table and tbody.
+        const newTable = table.cloneNode(false);
+        const tbody = table.querySelector("tbody").cloneNode(false);
+        newTable.appendChild(tbody);
+
+        // Check for rowspans that need to be skipped.
+        const rowSpans = new Array(schema.length).fill(0);
+
+        let skip = true;
+
+        // Iterating all children of the <tbody> is not sufficient as there may be multiple <tr> elements inside <thead>.
+        for (let row of table.querySelectorAll("tr")) {
+            // Skip the first row (header).
+            if (skip) {
+                skip = false;
+                continue;
+            }
+
+            // A random header row appeared!
+            if (row.children.length === 1) {
+                addCell(addRow(tbody, true), row.firstElementChild, true);
+                // This resets row spans.
+                rowSpans.fill(0);
+                continue;
+            }
+
+            // If there is an index column, create a header row.
+            const header = (columnIndex !== -1) ? addRow(tbody, true) : null;
+
+            // Without an index column, the first row created below gets the mark instead.
+            let isFirst = header === null;
+
+            // Check for colspans that need to be converted to rowspans.
+            let i = 0;
+            let rowSpan = 1;
+
+            let colOffset = 0;
+
+            for (let name of schema) {
+                if (rowSpans[i] > 0) {
+                    rowSpans[i] = rowSpans[i] - 1;
+                    colOffset = colOffset + 1;
+                    i = i + 1;
+                    continue;
+                }
+
+                if (row.children[i - colOffset] === undefined) {
+                    console.log("mobileTables: Unsupported table layout:");
+                    console.log(row);
+                    break;
+                }
+
+                if (i === columnIndex) {
+                    // The index column has already been created above, add the content.
+                    addHeaderCell(header, row.children[i - colOffset]);
+                } else {
+                    const tr = addRow(tbody, isFirst);
+                    isFirst = false;
+                    if (name !== hiddenHeading) {
+                        addNameCell(tr, name);
+                    }
+
+                    const colSpan = row.children[i - colOffset].colSpan;
+                    rowSpans[i] = row.children[i - colOffset].rowSpan - 1;
+
+                    if (rowSpan === 1) {
+                        const newCell = addCell(tr, row.children[i - colOffset], name === hiddenHeading);
+                        newCell.rowSpan = colSpan;
+                    }
+
+                    rowSpan = (rowSpan === 1) ? colSpan : rowSpan - 1;
+                    if (rowSpan > 1) {
+                        continue;
+                    }
+                }
+
+                i = i + 1;
+            }
+        }
+
+        return newTable;
+    };
+
+    const replaceWithDummy = table => {
+        // Create a dummy element to take the place of the table so we can modify it outside the document tree.
+        const dummy = document.createElement("div");
+        table.replaceWith(dummy);
+        return dummy;
+    };
+
+    const transform = tables => {
+        tables = tables || document.querySelectorAll(selector);
+
+        let mutation = false;
+
+        for (let table of tables) {
+            if (tableMap.has(table) || table.classList.contains("mobiletable-transformed")) {
+                return;
+            }
+
+            const columnIndex = parseColumnIndex(table);
+
+            // Create the mobile table.
+            const dummy = replaceWithDummy(table);
+            const mobile = buildTable(table, extractSchema(table, columnIndex));
+
+            // Replace the original table and save it for later.
+            tableMap.set(mobile, table);
+            dummy.replaceWith(mobile);
+
+            mobile.classList.add("mobiletable-transformed");
+
+            mutation = true;
+        }
+
+        return mutation;
+    };
+
+    const undo = tables => {
+        tables = tables || document.querySelectorAll(selector);
+
+        let mutation = false;
+
+        for (let table of tables) {
+            const original = tableMap.get(table);
+
+            if (original === undefined) {
+                //console.log("mobileTables: Cannot find original for table:")
+                //console.log(table)
+                continue;
+            }
+
+            const dummy = replaceWithDummy(table);
+
+            // Move the cell contents back to the original table.
+            for (let cell of original.querySelectorAll("td, th")) {
+                const transformed = cellMap.get(cell);
+
+                if (transformed !== undefined) {
+                    moveContent(transformed, cell);
+                }
+            }
+
+            dummy.replaceWith(original);
+
+            mutation = true;
+        }
+
+        return mutation;
+    };
+
+    return (isMobile, tables) => isMobile ? transform(tables) : undo(tables);
+
+})({
+    selector: "div.page div.mobiletable table",
+    parseColumnIndex: node => {
+        const index = parseInt(node.parentElement.parentElement.getAttribute("data-column"), 10);
+        return (isNaN(index) || index < 0) ? -1 : index;
+    },
+    hideHeadings: window.JSINFO["plugin_mobiletable_hideHeadings"] || []
+});
+
+
+window.checkMobileTables = () => {
+    const div = document.querySelector("div.mobiletable");
+
+    if (!div) {
+        return;
+    }
+
+    const before = window.getComputedStyle(div, ":before")
+        .getPropertyValue("content")
+        .replace(/"|'/g, "");
+
+    if (window.mobileTables(before === "mobile") && window.location.hash) {
+        // Scroll to anchor after transformation.
+        window.location.hash = window.location.hash;
+    }
+};
+
+// document.ready
+(cb => ["complete", "interactive"].includes(document.readyState) ? setTimeout(cb, 0) : document.addEventListener("DOMContentLoaded", cb))(() => {
+
+    let resizeTimer;
+
+    window.addEventListener("resize", () => {
+        if (resizeTimer) {
+            clearTimeout(resizeTimer);
+        }
+        resizeTimer = setTimeout(window.checkMobileTables, 200);
+    });
+
+    window.checkMobileTables();
+});
