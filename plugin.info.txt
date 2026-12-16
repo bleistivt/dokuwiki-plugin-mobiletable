@@ -1,5 +1,7 @@
 base   mobiletable
 author bleistivt
-date   2026-08-04
+email  bleistivt@users.noreply.github.com
+date   2026-12-16
 name   Mobile Tables
 desc   Rearranges tables to be responsive.
+url    https://github.com/bleistivt/dokuwiki-plugin-mobiletable
